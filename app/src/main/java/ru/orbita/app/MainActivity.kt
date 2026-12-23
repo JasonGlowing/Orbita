@@ -31,10 +31,14 @@ class MainActivity : Activity() {
         currentFocus?.let {
             getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken,0)
         }
-        val scroll = ScrollView(this).apply {
+        // Панели Android остаются снаружи прокручиваемой области.
+        val root = FrameLayout(this).apply {
             fitsSystemWindows = true
             setBackgroundColor(0xff141441.toInt())
+        }
+        val scroll = ScrollView(this).apply {
             isFillViewport = true
+            isSmoothScrollingEnabled = false
             isVerticalScrollBarEnabled = false
         }
         val column = LinearLayout(this).apply {
@@ -66,7 +70,8 @@ class MainActivity : Activity() {
         }
         val width = if (resources.configuration.screenWidthDp >= 560) dp(560) else -1
         column.addView(panel, width, -2)
-        setContentView(scroll)
+        root.addView(scroll)
+        setContentView(root)
         column.requestFocus()
     }
 
@@ -146,7 +151,11 @@ class MainActivity : Activity() {
         submit.setOnClickListener {
             val errors = fields.filterNot { it.validate() }
             if (errors.isNotEmpty()) {
-                errors.first().input.requestFocus()
+                val first = errors.first()
+                first.input.requestFocus()
+                first.post {
+                    first.requestRectangleOnScreen(android.graphics.Rect(0,0,first.width,first.height),true)
+                }
                 return@setOnClickListener
             }
             // Читаем поля в главном потоке. Запросы к базе и PBKDF2 выполняем в фоне.

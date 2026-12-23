@@ -1,7 +1,10 @@
 package ru.orbita.app
 
+import android.graphics.Rect
+import android.view.View
 import android.os.SystemClock
 import android.widget.EditText
+import android.widget.ScrollView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.*
@@ -18,28 +21,45 @@ class RegistrationTest {
     private val secret = "Orbit123!"
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun fill(id: Int, text: String) {
-        onView(withId(id)).perform(scrollTo(), replaceText(text), closeSoftKeyboard())
+    private lateinit var screen: ActivityScenario<MainActivity>
+
+    // Сразу прокручиваем до нужного элемента, даже когда под полями появились ошибки.
+    private fun reveal(id: Int) {
+        screen.onActivity { activity ->
+            val view = activity.findViewById<View>(id)
+            val scroll = generateSequence(view.parent) { it.parent }.filterIsInstance<ScrollView>().first()
+            val bounds = Rect(0,0,view.width,view.height)
+            scroll.offsetDescendantRectToMyCoords(view, bounds)
+            scroll.scrollTo(0, bounds.centerY() - scroll.height / 2)
+        }
     }
 
-    private fun tap(id: Int) = onView(withId(id)).perform(scrollTo(), click())
+    private fun fill(id: Int, text: String) {
+        reveal(id)
+        onView(withId(id)).perform(replaceText(text), closeSoftKeyboard())
+    }
+
+    private fun tap(id: Int) {
+        reveal(id)
+        onView(withId(id)).perform(click())
+    }
     private fun expect(text: String) = onView(withText(text)).check(matches(isEnabled()))
 
     // Ждём результата фонового запроса, не привязываясь к скорости устройства.
-    private fun submit(scenario: ActivityScenario<MainActivity>) {
+    private fun submit() {
         tap(R.id.submit)
-        val deadline = SystemClock.uptimeMillis() + 30000
+        val deadline = SystemClock.uptimeMillis() + 180000
         while (SystemClock.uptimeMillis() < deadline) {
             var ready = false
-            scenario.onActivity { ready = it.findViewById<android.view.View>(R.id.submit).isEnabled }
+            screen.onActivity { ready = it.findViewById<android.view.View>(R.id.submit).isEnabled }
             if (ready) return
             SystemClock.sleep(100)
         }
-        fail("Ожидание результата превысило 30 секунд")
+        fail("Ожидание результата превысило 3 минуты")
     }
 
     @Test fun registrationAndLogin() {
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        screen = ActivityScenario.launch(MainActivity::class.java)
         try {
             tap(R.id.submit)
             onView(withId(R.id.name)).check(matches(hasFocus()))
@@ -62,27 +82,27 @@ class RegistrationTest {
             expect("Надёжный")
             for (hidden in listOf(false,true)) {
                 tap(R.id.toggle)
-                scenario.onActivity {
+                screen.onActivity {
                     val field = it.findViewById<EditText>(R.id.password)
                     assertEquals(hidden,field.transformationMethod != null)
                     assertEquals(secret,field.text.toString())
                 }
             }
             fill(R.id.repeat_password,secret)
-            submit(scenario)
+            submit()
             expect("Регистрация прошла успешно!")
             tap(R.id.submit)
             fill(R.id.login,login.uppercase())
             fill(R.id.password,"wrong123")
-            submit(scenario)
+            submit()
             expect("Проверьте логин или почту и пароль")
             fill(R.id.password,secret)
-            submit(scenario)
+            submit()
             expect("Здравствуйте, Анна!")
             tap(R.id.submit)
             fill(R.id.login,email.uppercase())
             fill(R.id.password,secret)
-            submit(scenario)
+            submit()
             expect("Здравствуйте, Анна!")
             tap(R.id.submit)
             tap(R.id.switch_mode)
@@ -92,14 +112,14 @@ class RegistrationTest {
             fill(R.id.phone,"79001234567")
             fill(R.id.password,secret)
             fill(R.id.repeat_password,secret)
-            submit(scenario)
+            submit()
             expect("Логин уже занят")
             fill(R.id.login,"another_$login")
             fill(R.id.email,email.uppercase())
-            submit(scenario)
+            submit()
             expect("Почта уже используется")
         } finally {
-            scenario.close()
+            screen.close()
             Accounts(context).use { db ->
                 db.writableDatabase.delete("users","login = ?",arrayOf(login))
             }

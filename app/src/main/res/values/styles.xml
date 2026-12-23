@@ -1,0 +1,8 @@
+<resources>
+    <style name="OrbitTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#141441</item>
+        <item name="android:navigationBarColor">#141441</item>
+        <item name="android:colorAccent">#6149E8</item>
+    </style>
+</resources>

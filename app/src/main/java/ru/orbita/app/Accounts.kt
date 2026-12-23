@@ -32,7 +32,22 @@ class Accounts(context: Context) : SQLiteOpenHelper(context, "orbita.db", null, 
         }
     }
 
+    // Сначала проверяем дубликаты, чтобы не считать хеш для занятого логина.
+    private fun duplicate(login: String, email: String): String? {
+        val query = "SELECT EXISTS(SELECT 1 FROM users WHERE login = ?), " +
+            "EXISTS(SELECT 1 FROM users WHERE email = ?)"
+        readableDatabase.rawQuery(query, arrayOf(login,email)).use { row ->
+            row.moveToFirst()
+            return when {
+                row.getInt(0) == 1 -> "Логин уже занят"
+                row.getInt(1) == 1 -> "Почта уже используется"
+                else -> null
+            }
+        }
+    }
+
     fun register(name: String, login: String, email: String, phone: String, password: String): String? {
+        duplicate(login, email)?.let { return it }
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val user = ContentValues().apply {
             put("name", name)
@@ -46,9 +61,7 @@ class Accounts(context: Context) : SQLiteOpenHelper(context, "orbita.db", null, 
             writableDatabase.insertOrThrow("users", null, user)
         } catch (e: android.database.sqlite.SQLiteConstraintException) {
             // Уникальные индексы SQLite защищают и от одновременных записей.
-            val query = "SELECT 1 FROM users WHERE login = ?"
-            val exists = readableDatabase.rawQuery(query, arrayOf(login)).use { it.moveToFirst() }
-            return if (exists) "Логин уже занят" else "Почта уже используется"
+            return duplicate(login, email) ?: throw e
         }
         return null
     }
