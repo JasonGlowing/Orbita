@@ -14,3 +14,6 @@ captures/
 .externalNativeBuild/
 .cxx/
 .env
+
+__pycache__/
+*.pyc

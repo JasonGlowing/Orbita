@@ -128,82 +128,41 @@ change.onclick=()=>{
   render(mode==='login'?'register':'login')
   title.focus()
 }
-function database(){
-  return new Promise((resolve,reject)=>{
-    const request=indexedDB.open('orbita',1)
-    request.onupgradeneeded=()=>{
-      const users=request.result.createObjectStore('users',{keyPath:'login'})
-      users.createIndex('email','email',{unique:true})
-    }
-    request.onsuccess=()=>resolve(request.result)
-    request.onerror=()=>reject(request.error)
-  })
-}
-async function hash(password,salt){
-  const bytes=new TextEncoder().encode(password)
-  const key=await crypto.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveBits'])
-  const result=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},key,256)
-  return Array.from(new Uint8Array(result)).join(',')
-}
-function findUser(db,id){
-  return new Promise((resolve,reject)=>{
-    const store=db.transaction('users').objectStore('users')
-    const request=(id.includes('@')?store.index('email'):store).get(id)
-    request.onsuccess=()=>resolve(request.result)
-    request.onerror=()=>reject(request.error)
-  })
-}
-function addUser(db,user){
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction('users','readwrite')
-    tx.oncomplete=resolve
-    tx.onabort=()=>reject(tx.error)
-    tx.objectStore('users').add(user)
-  })
-}
 form.onsubmit=async event=>{
   event.preventDefault()
   if(submit.disabled)return
   const inputs=Array.from(fields.querySelectorAll('input'))
   const invalid=inputs.filter(field=>!validate(field))
   if(invalid.length){invalid[0].focus();return}
-  const values=Object.fromEntries(inputs.map(input=>[input.id,input.value.trim()]))
-  const password=document.getElementById('password').value
-  submit.disabled=change.disabled=true
-  inputs.forEach(input=>input.readOnly=true)
-  let db
-  try{
-    db=await database()
-    if(mode==='register'){
-      const salt=crypto.getRandomValues(new Uint8Array(16))
-      const user={login:values.login.toLowerCase(),email:values.email.toLowerCase(),
-        name:values.name,phone:values.phone,salt,digest:await hash(password,salt)}
-      try{
-        await addUser(db,user)
-      }catch(e){
-        if(e.name!=='ConstraintError')throw e
-        const taken=await findUser(db,user.login)
-        const field=document.getElementById(taken?'login':'email')
-        error(field,taken?'Логин уже занят':'Почта уже используется')
-        field.focus()
-        return
+  const data = Object.fromEntries(inputs.map(input => [
+    input.id === 'account' ? 'login' : input.id,
+    input.type === 'password' || ['password','repeat'].includes(input.id) ? input.value : input.value.trim()
+  ]))
+  submit.disabled = change.disabled = true
+  inputs.forEach(input => input.readOnly = true)
+  try {
+    const response = await fetch('/' + mode, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
+    })
+    if (!response.ok) throw new Error()
+    const {name,errors} = await response.json()
+    if (name) {
+      render('done',mode === 'register' ? 'Регистрация прошла успешно!' : 'Здравствуйте, ' + name + '!')
+      title.focus()
+    } else {
+      let first
+      for (const [key,message] of Object.entries(errors)) {
+        const input = inputs.find(i => i.id === key)
+        if (input) { error(input,message); first ??= input }
+        else notice.textContent = message
       }
-      render('done','Регистрация прошла успешно!')
-    }else{
-      const user=await findUser(db,values.account.toLowerCase())
-      if(!user || user.digest!==await hash(password,user.salt)){
-        notice.textContent='Проверьте логин или почту и пароль'
-        return
-      }
-      render('done','Здравствуйте, '+user.name+'!')
+      first?.focus()
     }
-    title.focus()
-  }catch(e){
-    notice.textContent='Откройте страницу через HTTPS или localhost и разрешите хранение данных.'
-  }finally{
-    db?.close()
-    submit.disabled=change.disabled=false
-    inputs.forEach(input=>input.readOnly=false)
+  } catch {
+    notice.textContent = 'Не удалось сохранить или проверить данные. Проверьте запуск сервера Python.'
+  } finally {
+    submit.disabled = change.disabled = false
+    inputs.forEach(input => input.readOnly = false)
   }
 }
 render('register')
