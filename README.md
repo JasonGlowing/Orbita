@@ -10,19 +10,19 @@
 
 ## Сайт для ПК на Python и SQLite
 
-Установите Python 3.10 или новее. Дополнительные библиотеки не нужны. На Windows откройте `Start.bat`, на Mac — `Start.command`. Из терминала в корне проекта можно выполнить `python3 server.py` (Windows — `python server.py`).
+Установите Python 3.10 или новее. Дополнительные библиотеки не нужны. Перейдите в [web](web). На Windows откройте `Start.bat`, на Mac — `Start.command`. Из терминала в папке `web` можно выполнить `python3 server.py` (Windows — `python server.py`).
 
 Браузер откроется автоматически. Сервер доступен только на этом компьютере. Адрес с выбранным портом появится в терминале. Оставьте терминал открытым до конца демонстрации. Для остановки нажмите Ctrl+C.
 
-[server.py](server.py) отдаёт страницы из [web](web) и принимает запросы регистрации и входа. [accounts.py](accounts.py) проверяет поля, уникальность логина и почты, сохраняет соль и хеш PBKDF2 в SQLite. У сайта своя база `Orbita-Web/orbita.db` в папке данных пользователя. Для проверки используйте вымышленные данные.
+[server.py](web/server.py) отдаёт страницы из [static](web/static) и принимает запросы регистрации и входа. [accounts.py](web/accounts.py) проверяет поля, уникальность логина и почты, сохраняет соль и хеш PBKDF2 в SQLite. У сайта своя база `Orbita-Web/orbita.db` в папке данных пользователя. Для проверки используйте вымышленные данные.
 
 ## Запуск в Android Studio
 
-1. Откройте корневую папку `Orbita` с файлом `settings.gradle`. Дождитесь Gradle Sync.
+1. Откройте папку `Orbita/android` с файлом `settings.gradle`. Дождитесь Gradle Sync.
 2. Выберите встроенную JDK 25 Android Studio. Для сборки нужны Android SDK Platform 37, Build Tools 36.0.0 и Gradle 9.6.0 из обёртки проекта. При первом запуске может понадобиться интернет для зависимостей.
 3. В Device Manager запустите виртуальный телефон с Android 8.0 или новее. Выберите конфигурацию **app** и нажмите **Run**.
 
-Команды для macOS и Linux при настроенных `JAVA_HOME` и `ANDROID_HOME`
+Из папки `android` выполните команды для macOS и Linux при настроенных `JAVA_HOME` и `ANDROID_HOME`
 
 ```sh
 ./gradlew testDebugUnitTest assembleDebug
@@ -56,12 +56,12 @@
 
 ## Как устроен проект
 
-- [MainActivity.kt](app/src/main/java/ru/orbita/app/MainActivity.kt) переключает регистрацию, вход и экран успеха. Выход очищает форму, учётная запись остаётся в базе.
-- [FormViews.kt](app/src/main/java/ru/orbita/app/FormViews.kt) создаёт нативные элементы Android, подсказки и индикатор пароля.
-- [OrbitSky.kt](app/src/main/java/ru/orbita/app/OrbitSky.kt) рисует планету, звёзды и горы с помощью Android Canvas. Шрифт Manrope поставляется с [лицензией OFL](web/OFL.txt).
-- [Validation.kt](app/src/main/java/ru/orbita/app/Validation.kt) содержит правила полей и оценку пароля.
-- [Accounts.kt](app/src/main/java/ru/orbita/app/Accounts.kt) работает с SQLite в фоновом потоке. Ограничения PRIMARY KEY и UNIQUE с COLLATE NOCASE исключают дубликаты логина и почты независимо от регистра латинских букв.
-- [Модульные тесты](app/src/test/java/ru/orbita/app/ValidationTest.kt) и [тесты на устройстве](app/src/androidTest/java/ru/orbita/app/RegistrationTest.kt) проверяют формат данных, интерфейс, повторный вход и хранение записей.
+- [MainActivity.kt](android/app/src/main/java/ru/orbita/app/MainActivity.kt) переключает регистрацию, вход и экран успеха. Выход очищает форму, учётная запись остаётся в базе.
+- [FormViews.kt](android/app/src/main/java/ru/orbita/app/FormViews.kt) создаёт нативные элементы Android, подсказки и индикатор пароля.
+- [OrbitSky.kt](android/app/src/main/java/ru/orbita/app/OrbitSky.kt) рисует планету, звёзды и горы с помощью Android Canvas. Шрифт Manrope поставляется с [лицензией OFL](web/static/OFL.txt).
+- [Validation.kt](android/app/src/main/java/ru/orbita/app/Validation.kt) содержит правила полей и оценку пароля.
+- [Accounts.kt](android/app/src/main/java/ru/orbita/app/Accounts.kt) работает с SQLite в фоновом потоке. Ограничения PRIMARY KEY и UNIQUE с COLLATE NOCASE исключают дубликаты логина и почты независимо от регистра латинских букв.
+- [Модульные тесты](android/app/src/test/java/ru/orbita/app/ValidationTest.kt) и [тесты на устройстве](android/app/src/androidTest/java/ru/orbita/app/RegistrationTest.kt) проверяют формат данных, интерфейс, повторный вход и хранение записей.
 
 ## Проверка на эмуляторе
 
@@ -87,6 +87,6 @@
 
 ## Материалы практики
 
-- [Исходники сайта](web) и [прежняя автономная HTML-версия](Orbita.html) с отдельным хранилищем IndexedDB.
+- [Исходники сайта](web) и [прежняя автономная HTML-версия](web/Orbita.html) с отдельным хранилищем IndexedDB.
 - [Отчёт DOCX](docs/Practice.docx), [PDF](docs/Practice.pdf) и [конкурентный анализ](docs/registration-report.md). В отчёте рассматриваются веб-версия, матрица БКГ, бюджет и варианты монетизации.
 - [BPMN](docs/bpmn.png), [Use Case](docs/use.png), [интеллект-карта](docs/map.png) и [план защиты](docs/defense.md).
